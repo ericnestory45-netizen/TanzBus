@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TanzBus Fleet+ | National Management Portal</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    .tab-active { border-bottom: 4px solid #0ea5e9; color: #0ea5e9; font-weight: 700; }
+    .section { display: none; }
+    .active { display: block; }
+    #app { display: none; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+<div id="loginScreen" class="fixed inset-0 z-[100] bg-sky-900 flex items-center justify-center p-6">
+  <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md">
+    <div class="text-center mb-8">
+      <i class="fas fa-bus-alt text-sky-600 text-5xl mb-4"></i>
+      <h2 class="text-3xl font-bold">TanzBus Login</h2>
+      <p class="text-gray-400 text-sm mt-2">Fleet+ Secure Access</p>
+    </div>
+    <div class="space-y-4">
+      <input id="email" type="email" placeholder="Email" class="w-full p-4 border rounded-2xl bg-gray-50 outline-none focus:ring-2 focus:ring-sky-500">
+      <input id="password" type="password" placeholder="Password" class="w-full p-4 border rounded-2xl bg-gray-50 outline-none focus:ring-2 focus:ring-sky-500">
+      <button onclick="login()" class="w-full bg-sky-600 text-white py-4 rounded-2xl font-bold hover:bg-sky-700 transition">Access Portal</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="h-screen flex overflow-hidden">
+  
+  <aside class="w-72 bg-white shadow-xl flex flex-col border-r border-gray-100">
+    <div class="p-8 bg-sky-700 text-white">
+      <h1 class="text-2xl font-bold"><i class="fas fa-bus"></i> TanzBus</h1>
+    </div>
+    <nav class="flex-1 p-6 space-y-2">
+      <button onclick="switchTab(0)" class="tab tab-active w-full text-left px-4 py-3 rounded-xl hover:bg-gray-50 flex items-center gap-3"><i class="fas fa-chart-line"></i> Dashboard</button>
+      <button onclick="switchTab(1)" class="tab w-full text-left px-4 py-3 rounded-xl hover:bg-gray-50 flex items-center gap-3"><i class="fas fa-bus"></i> Fleet</button>
+      <button onclick="switchTab(2)" class="tab w-full text-left px-4 py-3 rounded-xl hover:bg-gray-50 flex items-center gap-3"><i class="fas fa-users"></i> Staff</button>
+      <button onclick="switchTab(3)" class="tab w-full text-left px-4 py-3 rounded-xl hover:bg-gray-50 flex items-center gap-3"><i class="fas fa-shield-alt"></i> Safety</button>
+      <button onclick="switchTab(4)" class="tab w-full text-left px-4 py-3 rounded-xl hover:bg-gray-50 flex items-center gap-3"><i class="fas fa-file-invoice"></i> Billing</button>
+      <div class="pt-6 mt-6 border-t">
+        <button onclick="logout()" class="w-full text-left px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 flex items-center gap-3 font-bold"><i class="fas fa-sign-out-alt"></i> Logout</button>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="flex-1 flex flex-col overflow-hidden">
+    <header class="bg-white border-b px-10 py-6 flex justify-between items-center">
+      <h2 id="page-title" class="text-2xl font-bold text-gray-800">Dashboard</h2>
+      <div id="userStatus" class="text-xs font-bold text-sky-600 bg-sky-50 px-4 py-2 rounded-full border">Loading...</div>
+    </header>
+
+    <div class="flex-1 p-10 overflow-auto">
+      
+      <section id="tab-0" class="section active">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-l-4 border-l-sky-500">
+            <h3 class="text-gray-400 text-xs font-bold uppercase">Fleet Size</h3>
+            <p id="dash-total-buses" class="text-4xl font-black mt-2">0</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-l-4 border-l-indigo-500">
+            <h3 class="text-gray-400 text-xs font-bold uppercase">Staff</h3>
+            <p id="dash-total-emp" class="text-4xl font-black mt-2">0</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-l-4 border-l-emerald-500">
+            <h3 class="text-gray-400 text-xs font-bold uppercase">Avg Safety</h3>
+            <p id="dash-avg-safety" class="text-4xl font-black mt-2">0.0</p>
+          </div>
+          <div id="riskCard" class="bg-white p-6 rounded-2xl shadow-sm border border-l-4 border-l-red-500">
+            <h3 class="text-gray-400 text-xs font-bold uppercase">High Risk</h3>
+            <p id="dash-high-risk" class="text-4xl font-black mt-2">0</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-1" class="section">
+        <div class="bg-white p-6 rounded-2xl shadow-sm mb-6 border">
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <input id="reg" placeholder="Reg Number" class="p-3 border rounded-xl bg-gray-50">
+            <input id="type" placeholder="Bus Type" class="p-3 border rounded-xl bg-gray-50">
+            <input id="route" placeholder="Route" class="p-3 border rounded-xl bg-gray-50">
+          </div>
+          <button onclick="addBus()" class="bg-sky-600 text-white px-8 py-3 rounded-xl font-bold">Register Vehicle</button>
+        </div>
+        <table class="w-full text-left bg-white rounded-2xl overflow-hidden shadow-sm">
+          <thead class="bg-gray-50 text-xs font-bold text-gray-400 uppercase">
+            <tr><th class="p-5">Reg</th><th class="p-5">Type</th><th class="p-5">Route</th></tr>
+          </thead>
+          <tbody id="busTable"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-2" class="section">
+        <div class="bg-white p-6 rounded-2xl shadow-sm mb-6 border">
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <input id="ename" placeholder="Staff Name" class="p-3 border rounded-xl bg-gray-50">
+            <input id="erole" placeholder="Role" class="p-3 border rounded-xl bg-gray-50">
+            <input id="eregion" placeholder="Region" class="p-3 border rounded-xl bg-gray-50">
+          </div>
+          <button onclick="addEmployee()" class="bg-sky-600 text-white px-8 py-3 rounded-xl font-bold">Add Staff</button>
+        </div>
+        <table class="w-full text-left bg-white rounded-2xl overflow-hidden shadow-sm">
+          <thead class="bg-gray-50 text-xs font-bold text-gray-400 uppercase">
+            <tr><th class="p-5">Name</th><th class="p-5">Role</th><th class="p-5">Region</th></tr>
+          </thead>
+          <tbody id="employeeTable"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-3" class="section">
+        <div class="bg-white p-6 rounded-2xl shadow-sm mb-6 border">
+          <div class="grid grid-cols-4 gap-4 mb-4">
+            <input id="driver" placeholder="Driver Name" class="p-3 border rounded-xl bg-gray-50">
+            <input id="safe" type="number" placeholder="Safe Driving (1-5)" class="p-3 border rounded-xl bg-gray-50">
+            <input id="over" type="number" placeholder="Overspeeding" class="p-3 border rounded-xl bg-gray-50">
+            <input id="pass" type="number" placeholder="Passenger Rating" class="p-3 border rounded-xl bg-gray-50">
+          </div>
+          <button onclick="addSafety()" class="bg-sky-600 text-white px-8 py-3 rounded-xl font-bold">Save Audit</button>
+        </div>
+        <table class="w-full text-left bg-white rounded-2xl overflow-hidden shadow-sm">
+          <thead class="bg-gray-50 text-xs font-bold text-gray-400 uppercase">
+            <tr><th class="p-5">Driver</th><th class="p-5">Overspeed</th><th class="p-5">Score</th></tr>
+          </thead>
+          <tbody id="safetyTable"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-4" class="section">
+        <div class="bg-white p-12 rounded-3xl text-center border border-dashed">
+          <i class="fas fa-file-pdf text-5xl text-emerald-500 mb-4"></i>
+          <h2 class="text-2xl font-bold mb-4">Generate Compliance Invoice</h2>
+          <button onclick="generateInvoice()" class="bg-emerald-600 text-white px-10 py-4 rounded-2xl font-bold shadow-lg">Download PDF</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="fixed bottom-6 right-6 bg-gray-900 text-white px-6 py-4 rounded-2xl shadow-2xl transition-all duration-300 transform translate-y-20 opacity-0 z-[200]">
+  <span id="toast-msg"></span>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, serverTimestamp, query, where, setDoc, getDoc, doc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAxoQVIHmzwTewwdOa42q4hG_hLpmdKU8Y",
+    authDomain: "tanzbus.firebaseapp.com",
+    projectId: "tanzbus",
+    storageBucket: "tanzbus.firebasestorage.app",
+    messagingSenderId: "339712204532",
+    appId: "1:339712204532:web:5df86d1e137180204008a1"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+  let currentCompanyName = "TanzBus Client";
+
+  // --- CORE UI ---
+  window.showToast = function(msg) {
+    const t = document.getElementById("toast");
+    document.getElementById("toast-msg").textContent = msg;
+    t.classList.remove("translate-y-20", "opacity-0");
+    setTimeout(() => t.classList.add("translate-y-20", "opacity-0"), 3000);
+  };
+
+  window.switchTab = function(n) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + n).classList.add('active');
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('tab-active'));
+    document.querySelectorAll('.tab')[n].classList.add('tab-active');
+  };
+
+  // --- AUTH ---
+  window.login = async function () {
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      showToast("Signed In Successfully");
+    } catch (e) { showToast("Login Error: Check credentials"); }
+  };
+
+  window.logout = function () { signOut(auth); };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+      await checkProfile(user);
+      loadAllData();
+    } else {
+      document.getElementById("loginScreen").style.display = "flex";
+      document.getElementById("app").style.display = "none";
+    }
+  });
+
+  async function checkProfile(user) {
+    const dRef = doc(db, "companies", user.uid);
+    const dSnap = await getDoc(dRef);
+    if (!dSnap.exists()) {
+      const name = prompt("Official Company Name?", "ABC Coaches");
+      if (name) {
+        await setDoc(dRef, { name, email: user.email });
+        currentCompanyName = name;
+      }
+    } else { currentCompanyName = dSnap.data().name; }
+    document.getElementById("userStatus").textContent = currentCompanyName;
+  }
+
+  // --- DATABASE OPS ---
+  window.addBus = async function() {
+    const reg = document.getElementById("reg").value;
+    if(!reg) return showToast("Reg required");
+    await addDoc(collection(db, "buses"), {
+      registrationNumber: reg,
+      busType: document.getElementById("type").value,
+      route: document.getElementById("route").value,
+      companyId: auth.currentUser.uid,
+      createdAt: serverTimestamp()
+    });
+    showToast("Bus Saved");
+    loadAllData();
+  };
+
+  window.addEmployee = async function() {
+    const name = document.getElementById("ename").value;
+    if(!name) return showToast("Name required");
+    await addDoc(collection(db, "employees"), {
+      name,
+      role: document.getElementById("erole").value,
+      region: document.getElementById("eregion").value,
+      companyId: auth.currentUser.uid
+    });
+    showToast("Staff Added");
+    loadAllData();
+  };
+
+  window.calculateScore = (safe, over, pass) => Math.max(((Number(safe) + Number(pass)) / 2) - (over * 0.3), 1).toFixed(2);
+
+  window.addSafety = async function() {
+    const s = document.getElementById("safe").value;
+    const o = document.getElementById("over").value;
+    const p = document.getElementById("pass").value;
+    const finalScore = calculateScore(s, o, p);
+    await addDoc(collection(db, "safety"), {
+      driver: document.getElementById("driver").value,
+      overspeed: o,
+      finalScore,
+      companyId: auth.currentUser.uid
+    });
+    showToast("Audit Logged");
+    loadAllData();
+  };
+
+  // --- LOADING & DASHBOARD ---
+  async function loadAllData() {
+    const uid = auth.currentUser.uid;
+
+    // Load Fleet
+    const bSnap = await getDocs(query(collection(db, "buses"), where("companyId", "==", uid)));
+    document.getElementById("busTable").innerHTML = "";
+    bSnap.forEach(d => {
+      const b = d.data();
+      document.getElementById("busTable").innerHTML += `<tr class="border-b"><td class="p-5 font-bold">${b.registrationNumber}</td><td class="p-5">${b.busType}</td><td class="p-5 text-gray-500">${b.route}</td></tr>`;
+    });
+    document.getElementById("dash-total-buses").textContent = bSnap.size;
+
+    // Load Staff
+    const eSnap = await getDocs(query(collection(db, "employees"), where("companyId", "==", uid)));
+    document.getElementById("employeeTable").innerHTML = "";
+    eSnap.forEach(d => {
+      const e = d.data();
+      document.getElementById("employeeTable").innerHTML += `<tr class="border-b"><td class="p-5 font-bold">${e.name}</td><td class="p-5 text-sky-600">${e.role}</td><td class="p-5">${e.region}</td></tr>`;
+    });
+    document.getElementById("dash-total-emp").textContent = eSnap.size;
+
+    // Load Safety & Metrics
+    const sSnap = await getDocs(query(collection(db, "safety"), where("companyId", "==", uid)));
+    document.getElementById("safetyTable").innerHTML = "";
+    let sum = 0, risk = 0;
+    sSnap.forEach(d => {
+      const s = d.data();
+      const score = parseFloat(s.finalScore);
+      sum += score;
+      if(score < 3) risk++;
+      document.getElementById("safetyTable").innerHTML += `<tr class="border-b"><td class="p-5 font-bold">${s.driver}</td><td class="p-5 text-red-500 font-bold">${s.overspeed}</td><td class="p-5 text-sky-600 font-black">${s.finalScore}</td></tr>`;
+    });
+    document.getElementById("dash-avg-safety").textContent = sSnap.size ? (sum/sSnap.size).toFixed(1) : "0.0";
+    document.getElementById("dash-high-risk").textContent = risk;
+    document.getElementById("riskCard").className = risk > 0 ? "bg-red-50 p-6 rounded-2xl border-l-4 border-l-red-500" : "bg-white p-6 rounded-2xl border border-l-4 border-l-red-500";
+  }
+
+  // --- PDF ---
+  window.generateInvoice = function() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const count = document.getElementById('dash-total-buses').textContent;
+    doc.setFontSize(22);
+    doc.text("TanzBus Official Invoice", 20, 30);
+    doc.setFontSize(12);
+    doc.text(`Company: ${currentCompanyName}`, 20, 45);
+    doc.text(`Fleet Size: ${count} Vehicles`, 20, 55);
+    doc.text(`Grand Total: TZS ${(count * 45000).toLocaleString()}`, 20, 75);
+    doc.save(`${currentCompanyName}_Invoice.pdf`);
+    showToast("Invoice Downloaded");
+  };
+</script>
+</body>
+</html>
